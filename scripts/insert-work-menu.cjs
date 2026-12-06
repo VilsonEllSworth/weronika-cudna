@@ -7,7 +7,7 @@ const archiveHtml = fs.readFileSync(archivePath, "utf8");
 const categoryPattern = /<a class="archive-category[^\"]*" href="([^\"]+)"><h2 class="archive-category-title[^\"]*">([^<]+)<\/h2><\/a>/g;
 const englishLabels = {
   "/prace/maraks/": "Maraks",
-  "/prace/dyplom-magisterski/": "Master's diploma",
+  "/prace/dyplom-magisterski/": "Dominant Woman",
   "/prace/tkanina/": "Textile",
   "/prace/bizuteria/": "Jewellery",
   "/prace/ubior/": "Clothing",
@@ -130,7 +130,7 @@ function updateHtmlFiles(directory) {
     html = html.replace(oldMenuMarkup, triggerMarkup);
     html = html.replace('<link rel="stylesheet" href="/nav-work-menu.css"/>', "");
     html = html.replace(/<script src="\/nav-work-menu\.js(?:\?[^\"]*)?"(?: defer)?><\/script>/g, "");
-    html = html.replace("</body>", '<script src="/nav-work-menu.js?v=4"></script></body>');
+    html = html.replace("</body>", '<script src="/nav-work-menu.js?v=5"></script></body>');
     fs.writeFileSync(filePath, html, "utf8");
     updatedPages += 1;
   }
