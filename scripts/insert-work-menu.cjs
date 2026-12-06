@@ -85,10 +85,8 @@ function updateHtmlFiles(directory) {
 
     html = html.replace(oldMenuMarkup, triggerMarkup);
     html = html.replace('<link rel="stylesheet" href="/nav-work-menu.css"/>', "");
-    html = html.replace('<script src="/nav-work-menu.js" defer></script>', "");
-    if (!html.includes('src="/nav-work-menu.js"')) {
-      html = html.replace("</body>", '<script src="/nav-work-menu.js"></script></body>');
-    }
+    html = html.replace(/<script src="\/nav-work-menu\.js(?:\?[^\"]*)?"(?: defer)?><\/script>/g, "");
+    html = html.replace("</body>", '<script src="/nav-work-menu.js?v=3"></script></body>');
     fs.writeFileSync(filePath, html, "utf8");
     updatedPages += 1;
   }
