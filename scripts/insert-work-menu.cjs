@@ -5,7 +5,17 @@ const root = path.resolve(__dirname, "..");
 const archivePath = path.join(root, "prace", "index.html");
 const archiveHtml = fs.readFileSync(archivePath, "utf8");
 const categoryPattern = /<a class="archive-category[^\"]*" href="([^\"]+)"><h2 class="archive-category-title[^\"]*">([^<]+)<\/h2><\/a>/g;
-const categories = Array.from(archiveHtml.matchAll(categoryPattern), ([, href, label]) => ({ href, label }));
+const englishLabels = {
+  "/prace/maraks/": "Maraks",
+  "/prace/dyplom-magisterski/": "Master's diploma",
+  "/prace/tkanina/": "Textile",
+  "/prace/bizuteria/": "Jewellery",
+  "/prace/ubior/": "Clothing",
+};
+const categories = Array.from(archiveHtml.matchAll(categoryPattern), ([, href, label]) => ({
+  href,
+  labels: { pl: label, en: englishLabels[href] || label },
+}));
 
 if (!categories.length) {
   throw new Error("Could not read work categories from /prace/.");
@@ -15,6 +25,26 @@ const stylesheet = fs.readFileSync(path.join(root, "nav-work-menu.css"), "utf8")
 const clientScript = `(() => {
   const categories = ${JSON.stringify(categories)};
   const stylesheet = ${JSON.stringify(stylesheet)};
+  const getLanguage = () => {
+    const activeButton = document.querySelector('.language-switch button[aria-pressed="true"]')
+      || document.querySelector('.language-switch button.is-active');
+    return activeButton?.textContent.trim().toLowerCase() === 'en' ? 'en' : 'pl';
+  };
+
+  const updateLabels = () => {
+    const language = getLanguage();
+    document.querySelectorAll('.nav-work-menu').forEach((wrapper) => {
+      const list = wrapper.querySelector('.nav-work-dropdown ul');
+      if (!list) return;
+      list.setAttribute('aria-label', language === 'en' ? 'Work categories' : 'Kategorie prac');
+      list.querySelectorAll('a').forEach((link, index) => {
+        const category = categories[index];
+        if (category) link.textContent = category.labels[language] || category.labels.pl;
+      });
+    });
+  };
+
+  let languageObserver;
   const installMenu = () => {
     if (!document.getElementById('nav-work-menu-style')) {
       const style = document.createElement('style');
@@ -32,13 +62,12 @@ const clientScript = `(() => {
       const dropdown = document.createElement('div');
       dropdown.className = 'nav-work-dropdown';
       const list = document.createElement('ul');
-      list.setAttribute('aria-label', 'Kategorie prac');
 
-      categories.forEach(({ href, label }) => {
+      categories.forEach(({ href, labels }) => {
         const item = document.createElement('li');
         const link = document.createElement('a');
         link.href = href;
-        link.textContent = label;
+        link.textContent = labels.pl;
         item.append(link);
         list.append(item);
       });
@@ -47,6 +76,21 @@ const clientScript = `(() => {
       trigger.before(wrapper);
       wrapper.append(trigger, dropdown);
     });
+
+    updateLabels();
+    const languageSwitch = document.querySelector('.language-switch');
+    if (languageSwitch && !languageObserver) {
+      languageObserver = new MutationObserver(updateLabels);
+      languageObserver.observe(languageSwitch, {
+        attributes: true,
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      languageSwitch.addEventListener('click', (event) => {
+        if (event.target.closest('button')) window.setTimeout(updateLabels, 0);
+      });
+    }
   };
 
   const scheduleInstall = () => {
@@ -64,7 +108,7 @@ fs.writeFileSync(path.join(root, "nav-work-menu.js"), clientScript, "utf8");
 
 const triggerMarkup = '<a href="/prace/">Prace</a>';
 const oldMenuMarkup = `<div class="nav-work-menu"><a class="nav-work-trigger" href="/prace/">Prace</a><div class="nav-work-dropdown"><ul aria-label="Kategorie prac">${categories
-  .map(({ href, label }) => `<li><a href="${href}">${label}</a></li>`)
+  .map(({ href, labels }) => `<li><a href="${href}">${labels.pl}</a></li>`)
   .join("")}</ul></div></div>`;
 let updatedPages = 0;
 
@@ -86,7 +130,7 @@ function updateHtmlFiles(directory) {
     html = html.replace(oldMenuMarkup, triggerMarkup);
     html = html.replace('<link rel="stylesheet" href="/nav-work-menu.css"/>', "");
     html = html.replace(/<script src="\/nav-work-menu\.js(?:\?[^\"]*)?"(?: defer)?><\/script>/g, "");
-    html = html.replace("</body>", '<script src="/nav-work-menu.js?v=3"></script></body>');
+    html = html.replace("</body>", '<script src="/nav-work-menu.js?v=4"></script></body>');
     fs.writeFileSync(filePath, html, "utf8");
     updatedPages += 1;
   }
