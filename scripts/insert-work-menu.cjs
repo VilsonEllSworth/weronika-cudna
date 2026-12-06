@@ -11,9 +11,18 @@ if (!categories.length) {
   throw new Error("Could not read work categories from /prace/.");
 }
 
+const stylesheet = fs.readFileSync(path.join(root, "nav-work-menu.css"), "utf8");
 const clientScript = `(() => {
   const categories = ${JSON.stringify(categories)};
+  const stylesheet = ${JSON.stringify(stylesheet)};
   const installMenu = () => {
+    if (!document.getElementById('nav-work-menu-style')) {
+      const style = document.createElement('style');
+      style.id = 'nav-work-menu-style';
+      style.textContent = stylesheet;
+      document.head.append(style);
+    }
+
     document.querySelectorAll('.site-nav > a[href="/prace/"]').forEach((trigger) => {
       if (trigger.parentElement?.classList.contains('nav-work-menu')) return;
 
@@ -41,7 +50,7 @@ const clientScript = `(() => {
   };
 
   const scheduleInstall = () => {
-    requestAnimationFrame(() => requestAnimationFrame(installMenu));
+    window.setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(installMenu)), 750);
   };
 
   if (document.readyState === 'complete') {
@@ -75,11 +84,10 @@ function updateHtmlFiles(directory) {
     if (!html.includes(triggerMarkup) && !html.includes(oldMenuMarkup)) continue;
 
     html = html.replace(oldMenuMarkup, triggerMarkup);
-    if (!html.includes('href="/nav-work-menu.css"')) {
-      html = html.replace("</head>", '<link rel="stylesheet" href="/nav-work-menu.css"/></head>');
-    }
+    html = html.replace('<link rel="stylesheet" href="/nav-work-menu.css"/>', "");
+    html = html.replace('<script src="/nav-work-menu.js" defer></script>', "");
     if (!html.includes('src="/nav-work-menu.js"')) {
-      html = html.replace("</head>", '<script src="/nav-work-menu.js" defer></script></head>');
+      html = html.replace("</body>", '<script src="/nav-work-menu.js"></script></body>');
     }
     fs.writeFileSync(filePath, html, "utf8");
     updatedPages += 1;
